@@ -70,7 +70,10 @@ class GameVM(
     private val nBackHelper = NBackHelper()  // Helper that generate the event array
     private var events = emptyArray<Int>()  // Array with all events
 
-    override fun setGameType(gameType: GameType) {
+    private val _currentEventIndex = MutableStateFlow(0)// check this
+    private var lastMatchCheckIndex = -1 // Prevents multiple checks for the same event // this too
+
+        override fun setGameType(gameType: GameType) {
         // update the gametype in the gamestate
         _gameState.value = _gameState.value.copy(gameType = gameType)
     }
@@ -88,31 +91,71 @@ class GameVM(
                 GameType.AudioVisual -> runAudioVisualGame()
                 GameType.Visual -> runVisualGame(events)
             }
-            // Todo: update the highscore
+            updateHighscore()
         }
     }
 
-    override fun checkMatch() {
-        /**
-         * Todo: This function should check if there is a match when the user presses a match button
-         * Make sure the user can only register a match once for each event.
-         */
+
+    override fun checkMatch() {// check this too
+        val currentIndex = _currentEventIndex.value
+
+        // Requirement: "Make sure the user can only register a match once for each event."
+        if (currentIndex <= lastMatchCheckIndex) {
+            Log.d("GameVM", "Match button already pressed for event index $currentIndex.")
+            return // Exit the function to prevent multiple checks
+        }
+        lastMatchCheckIndex = currentIndex
+
+        // A match is only possible if we have seen at least 'nBack' previous events.
+        val isMatchPossible = currentIndex >= nBack
+
+        if (!isMatchPossible) {
+            Log.d("GameVM", "Incorrect guess (too early). Score decremented.")
+            _score.value-- // Punish for pressing when a match isn't possible.
+            return
+        }
+
+        // The actual N-Back check: Compare the current event with the n-back event.
+        val isCorrectMatch = events[currentIndex] == events[currentIndex - nBack]
+
+        if (isCorrectMatch) {
+            Log.d("GameVM", "Correct! Match found for index $currentIndex.")
+            _score.value++
+        } else {
+            Log.d("GameVM", "Incorrect. No match for index $currentIndex. Score decremented.")
+            _score.value--
+        }
     }
     private fun runAudioGame() {
         // Todo: Make work for Basic grade
     }
 
-    private suspend fun runVisualGame(events: Array<Int>){
-        // Todo: Replace this code for actual game code
-        for (value in events) {
-            _gameState.value = _gameState.value.copy(eventValue = value)
-            delay(eventInterval)
+    private suspend fun runVisualGame(events: Array<Int>){ // check this too
+        // Reset state at the beginning of a new game
+        _score.value = 0
+        lastMatchCheckIndex = -1
+
+        // Loop through each event and update the state for the UI to observe
+        for ((index, value) in events.withIndex()) {
+            _currentEventIndex.value = index // Update the current position
+            _gameState.value = _gameState.value.copy(eventValue = value) // Tell the UI which tile to highlight
+            delay(eventInterval) // Wait for the specified interval (2s)
         }
 
+        // After the loop, the game is over. Reset the visual display.
+        _gameState.value = _gameState.value.copy(eventValue = -1) // -1 means no tile is active
     }
 
     private fun runAudioVisualGame(){
         // Todo: Make work for Higher grade
+    }
+
+    private fun updateHighscore() {
+        viewModelScope.launch {
+            if (score.value > highscore.value) {
+                userPreferencesRepository.saveHighScore(score.value)
+            }
+        }
     }
 
     companion object {
@@ -165,4 +208,8 @@ class FakeVM: GameViewModel{
 
     override fun checkMatch() {
     }
+
+
 }
+
+
