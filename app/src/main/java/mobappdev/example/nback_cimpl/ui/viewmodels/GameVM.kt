@@ -34,7 +34,7 @@ interface GameViewModel {
 
     fun checkAudioMatch()
 
-    fun updateGameSettings(nBack: Int, nrOfEvents: Int, eventInterval:Long)
+    fun updateGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long, gridSize: Int, nrOfLetters: Int)
 
     fun startGame()
 
@@ -73,7 +73,7 @@ class GameVM(
 
     private val _currentEventIndex = MutableStateFlow(0)
     override val currentEventIndex: StateFlow<Int> get() = _currentEventIndex.asStateFlow()
-    private val _gameSettings = MutableStateFlow(UserPreferencesRepository.GameSettings(2, 10, 2000L))
+    private val _gameSettings = MutableStateFlow(UserPreferencesRepository.GameSettings(2, 10, 2000L,3,9))
     override val gameSettings: StateFlow<UserPreferencesRepository.GameSettings> get() = _gameSettings.asStateFlow()
 
     private val _isGameOver = MutableStateFlow(false)
@@ -161,31 +161,6 @@ class GameVM(
         _isGameOver.value = false
     }
 
-    private suspend fun runAudioGame(audioEvents: Array<Int>) {
-        if (!isTtsInitialized.get()) {
-            Log.e("GameVM", "TTS is not initialized, cannot run audio game.")
-            return
-        }
-
-        _score.value = 0
-        lastVisualMatchCheckIndex = -1
-        lastAudioMatchCheckIndex = -1
-        _isGameOver.value = false
-
-        val eventToCharMap = ('A'..'I').toList()
-
-        for ((index, value) in audioEvents.withIndex()) {
-            _currentEventIndex.value = index
-            if (value > 0 && value <= eventToCharMap.size) {
-                val letterToSpeak = eventToCharMap[value - 1].toString()
-                ttsManager?.speak(letterToSpeak)
-            } else {
-                Log.e("GameVM", "Invalid event value for audio game: $value")
-            }
-            delay(_gameSettings.value.eventInterval)
-        }
-    }
-
     override fun toggleAudioSelection() {
         _gameState.value = _gameState.value.copy(
             isAudioSelected = !_gameState.value.isAudioSelected
@@ -197,54 +172,68 @@ class GameVM(
             isVisualSelected = !_gameState.value.isVisualSelected
         )
     }
-    override fun updateGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long) {
+    override fun updateGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long, gridSize: Int, nrOfLetters: Int) {
         viewModelScope.launch {
-            userPreferencesRepository.saveGameSettings(nBack, nrOfEvents, eventInterval)
+            userPreferencesRepository.saveGameSettings(nBack, nrOfEvents, eventInterval, gridSize, nrOfLetters)
         }
     }
 
-    private suspend fun runVisualGame(events: Array<Int>){
-        _score.value = 0
-        lastVisualMatchCheckIndex = -1
-        lastAudioMatchCheckIndex = -1
-        _isGameOver.value = false
+    private suspend fun runAudioGame(events: Array<Int>) {
+        val letters = ('A'..'Z').take(gameSettings.value.nrOfLetters).toList()
+        runEvents(events, isAudio = true, letters = letters)
+    }
 
-        for ((index, value) in events.withIndex()) {
-            _currentEventIndex.value = index
-            _gameState.value = _gameState.value.copy(eventValue = value)
-            delay(_gameSettings.value.eventInterval)
-        }
-        _gameState.value = _gameState.value.copy(eventValue = -1)
+    private suspend fun runVisualGame(events: Array<Int>) {
+        runEvents(events, isVisual = true)
     }
 
     private suspend fun runAudioVisualGame() {
+        val letters = ('A'..'Z').take(gameSettings.value.nrOfLetters).toList()
+        runEvents(visualEvents, isVisual = true, isAudio = true, letters = letters)
+    }
+
+    private suspend fun runEvents(
+        events: Array<Int>,
+        isVisual: Boolean = false,
+        isAudio: Boolean = false,
+        letters: List<Char> = emptyList()
+    ) {
         _score.value = 0
         lastVisualMatchCheckIndex = -1
         lastAudioMatchCheckIndex = -1
         _isGameOver.value = false
 
-        if (!isTtsInitialized.get()) {
-            Log.e("GameVM", "TTS not initialized, cannot run dual-mode game.")
-            return
+        val totalSquares = gameSettings.value.gridSize * gameSettings.value.gridSize
+        val eventCount = events.size
+
+        val visualEventsToUse = if (isVisual && !isAudio) {
+            nBackHelper.generateNBackString(eventCount, totalSquares, 30, nBack).toList().toTypedArray()
+        } else {
+            visualEvents
         }
 
-        val eventToCharMap = ('A'..'I').toList()
-
-        for (index in visualEvents.indices) {
+        for (index in 0 until eventCount) {
             _currentEventIndex.value = index
 
-            val visualValue = visualEvents[index]
-            _gameState.value = _gameState.value.copy(eventValue = visualValue)
+            if (isVisual) {
+                _gameState.value = _gameState.value.copy(eventValue = visualEvents[index])
+            }
 
-            val audioValue = audioEvents[index]
-            if (audioValue > 0 && audioValue <= eventToCharMap.size) {
-                val letterToSpeak = eventToCharMap[audioValue - 1].toString()
-                ttsManager?.speak(letterToSpeak)
+            if (isAudio) {
+                if (!isTtsInitialized.get()) {
+                    Log.e("GameVM", "TTS not initialized, cannot run audio events.")
+                    continue
+                }
+                val audioValue = audioEvents[index]
+                if (audioValue in 1..letters.size) {
+                    ttsManager?.speak(letters[audioValue - 1].toString())
+                }
             }
 
             delay(_gameSettings.value.eventInterval)
         }
-        _gameState.value = _gameState.value.copy(eventValue = -1)
+
+        if (isVisual) _gameState.value = _gameState.value.copy(eventValue = -1)
     }
 
 
@@ -322,7 +311,7 @@ class FakeVM: GameViewModel{
     override val nBack: Int
         get() = 2
     override val currentEventIndex: StateFlow<Int> = MutableStateFlow(0).asStateFlow()
-    override val gameSettings: StateFlow<UserPreferencesRepository.GameSettings> = MutableStateFlow(UserPreferencesRepository.GameSettings(2, 10, 2000L))
+    override val gameSettings: StateFlow<UserPreferencesRepository.GameSettings> = MutableStateFlow(UserPreferencesRepository.GameSettings(2, 10, 2000L,3,9))
     override val isGameOver: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
 
 
@@ -346,7 +335,7 @@ class FakeVM: GameViewModel{
     override fun toggleVisualSelection() {
 
     }
-    override fun updateGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long){
+    override fun updateGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long, gridSize: Int, nrOfLetters: Int){
 
     }
 

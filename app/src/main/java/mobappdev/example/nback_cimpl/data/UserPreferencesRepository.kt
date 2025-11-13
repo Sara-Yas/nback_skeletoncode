@@ -33,12 +33,16 @@ class UserPreferencesRepository (
         val N_BACK = intPreferencesKey("n_back")
         val NR_OF_EVENTS = intPreferencesKey("nr_of_events")
         val EVENT_INTERVAL = longPreferencesKey("event_interval")
+        val GRID_SIZE = intPreferencesKey("grid_size")
+        val NR_OF_LETTERS = intPreferencesKey("nr_of_letters")
         const val TAG = "UserPreferencesRepo"
     }
     data class GameSettings(
         val nBack: Int,
         val nrOfEvents: Int,
-        val eventInterval: Long
+        val eventInterval: Long,
+        val gridSize: Int,
+        val nrOfLetters: Int
     )
 
     val highscore: Flow<Int> = dataStore.data
@@ -72,14 +76,19 @@ class UserPreferencesRepository (
             val nBack = preferences[N_BACK] ?: 2
             val nrOfEvents = preferences[NR_OF_EVENTS] ?: 10
             val eventInterval = preferences[EVENT_INTERVAL] ?: 2000L // Default to 2 seconds
-            GameSettings(nBack, nrOfEvents, eventInterval)
+            val gridSize = preferences[GRID_SIZE] ?: 3
+            val nrOfLetters = preferences[NR_OF_LETTERS] ?: 9
+            GameSettings(nBack, nrOfEvents, eventInterval, gridSize, nrOfLetters)
         }
 
-    suspend fun saveGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long) {
+    suspend fun saveGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long, gridSize: Int, nrOfLetters: Int) {
         dataStore.edit { preferences ->
             preferences[N_BACK] = nBack
             preferences[NR_OF_EVENTS] = nrOfEvents
             preferences[EVENT_INTERVAL] = eventInterval
+            preferences[GRID_SIZE] = gridSize
+            preferences[NR_OF_LETTERS] = nrOfLetters
+
         }
     }
 }

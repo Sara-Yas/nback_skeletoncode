@@ -20,6 +20,8 @@ fun SettingsScreen(
     var nBackValue by remember(gameSettings.nBack) { mutableFloatStateOf(gameSettings.nBack.toFloat()) }
     var nrOfEventsValue by remember(gameSettings.nrOfEvents) { mutableFloatStateOf(gameSettings.nrOfEvents.toFloat()) }
     var eventIntervalValue by remember(gameSettings.eventInterval) { mutableFloatStateOf(gameSettings.eventInterval / 1000f) }
+    var gridSizeValue by remember(gameSettings.gridSize) { mutableFloatStateOf(gameSettings.gridSize.toFloat()) }
+    var nrOfLettersValue by remember(gameSettings.nrOfLetters) { mutableFloatStateOf(gameSettings.nrOfLetters.toFloat()) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -55,6 +57,21 @@ fun SettingsScreen(
                 range = 1f..5f,
                 steps = 39
             )
+            SettingSlider(
+                label = "Grid Size: ${gridSizeValue.toInt()}x${gridSizeValue.toInt()}",
+                value = gridSizeValue,
+                onValueChange = { gridSizeValue = it },
+                range = 3f..7f,
+                steps = 4
+            )
+
+            SettingSlider(
+                label = "Number of Letters: ${nrOfLettersValue.toInt()}",
+                value = nrOfLettersValue,
+                onValueChange = { nrOfLettersValue = it },
+                range = 5f..26f,
+                steps = 21
+            )
 
             Spacer(Modifier.weight(1f))
 
@@ -64,7 +81,9 @@ fun SettingsScreen(
                     vm.updateGameSettings(
                         nBack = nBackValue.toInt(),
                         nrOfEvents = nrOfEventsValue.toInt(),
-                        eventInterval = (eventIntervalValue * 1000).toLong()
+                        eventInterval = (eventIntervalValue * 1000).toLong(),
+                        gridSize = gridSizeValue.toInt(),
+                        nrOfLetters = nrOfLettersValue.toInt()
                     )
                     onNavigateBack()
                 }

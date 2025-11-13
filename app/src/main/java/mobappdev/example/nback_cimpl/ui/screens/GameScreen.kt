@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,6 +39,7 @@ fun GameScreen(
     val score by vm.score.collectAsState()
     val currentEventIndex by vm.currentEventIndex.collectAsState()
     val gameSettings by vm.gameSettings.collectAsState()
+    val currentGridSize by rememberUpdatedState(gameSettings.gridSize)
     val isGameOver by vm.isGameOver.collectAsState()
 
 
@@ -80,6 +81,12 @@ fun GameScreen(
                 fontWeight = FontWeight.Bold
             )
 
+            Text(
+                text = "Event ${currentEventIndex + 1} of ${gameSettings.nrOfEvents}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             val totalProgress =
                 if (gameSettings.nrOfEvents > 0)
                     (currentEventIndex + 1).toFloat() / gameSettings.nrOfEvents
@@ -101,7 +108,8 @@ fun GameScreen(
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
         }
-        GameGrid(eventValue = gameState.eventValue)
+        GameGrid(eventValue = gameState.eventValue,
+            gridSize = currentGridSize)
         
         MatchButtons(
             vm = vm,
@@ -111,16 +119,17 @@ fun GameScreen(
 }
 
 @Composable
-fun GameGrid(eventValue: Int, gridSize: Int = 3) {
+fun GameGrid(eventValue: Int, gridSize: Int ) {
     Column {
         repeat(gridSize) { rowIndex ->
-            Row {
+            Row(modifier = Modifier.fillMaxWidth()) {
                 repeat(gridSize) { colIndex ->
                     val squareIndex = rowIndex * gridSize + colIndex
                     val isHighlighted = (squareIndex == eventValue - 1)
                     Box(
                         modifier = Modifier
-                            .size(100.dp)
+                            .weight(1f)
+                            .aspectRatio(1f)
                             .padding(4.dp)
                             .border(2.dp, Color.Gray)
                             .background(if (isHighlighted) Color.Yellow else Color.LightGray)
