@@ -47,7 +47,7 @@ interface GameViewModel {
 
 class GameVM(
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val context: android.content.Context
+    context: android.content.Context
 ): GameViewModel, ViewModel() {
 
     private var ttsManager: TextToSpeechManager? = null
@@ -203,14 +203,7 @@ class GameVM(
         lastAudioMatchCheckIndex = -1
         _isGameOver.value = false
 
-        val totalSquares = gameSettings.value.gridSize * gameSettings.value.gridSize
         val eventCount = events.size
-
-        val visualEventsToUse = if (isVisual && !isAudio) {
-            nBackHelper.generateNBackString(eventCount, totalSquares, 30, nBack).toList().toTypedArray()
-        } else {
-            visualEvents
-        }
 
         for (index in 0 until eventCount) {
             _currentEventIndex.value = index
