@@ -1,19 +1,8 @@
-// Path: app/src/main/java/mobappdev/example/nback_cimpl/ui/screens/GameScreen.kt
-
 package mobappdev.example.nback_cimpl.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,79 +17,60 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mobappdev.example.nback_cimpl.ui.viewmodels.FakeVM
+import mobappdev.example.nback_cimpl.ui.viewmodels.GameType
 import mobappdev.example.nback_cimpl.ui.viewmodels.GameViewModel
 
-/**
- * This is the Game screen composable.
- *
- * It is the user-interface for the actual N-back game.
- * It displays the score, the game grid, and the match buttons.
- * It gets all its data from the GameViewModel.
- *
- * Date: 28-09-2023
- * Author: Your Name
- */
-
 @Composable
-fun GameScreen(
-    vm: GameViewModel,
-    modifier: Modifier = Modifier
-) {
-    // These lines subscribe the UI to the data in your ViewModel.
-    // When the values in the VM change, this UI will automatically "recompose" (redraw).
+fun GameScreen(vm: GameViewModel, modifier: Modifier = Modifier) {
     val gameState by vm.gameState.collectAsState()
     val score by vm.score.collectAsState()
-    //val highscore by vm.highscore.collectAsState() // Not needed on this screen
+    val currentEventIndex by vm.currentEventIndex.collectAsState()
+    val gameSettings by vm.gameSettings.collectAsState()
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceAround
     ) {
-        // 1. Score Display
-        ScoreDisplay(score = score)
+        // Top section with Score and Event Counter
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = "Score: $score", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+            // Requirement: Information on the state in an ongoing round
+            Text(
+                text = "Event: ${currentEventIndex + 1} / ${gameSettings.nrOfEvents}",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
 
-        Spacer(modifier = Modifier.height(64.dp))
-
-        // 2. The Game Grid (as required by the assignment)
+        // Middle section with the 3x3 Grid
+        // Requirement: Show the visual stimuli in a 3x3 grid.
         GameGrid(eventValue = gameState.eventValue)
 
-        Spacer(modifier = Modifier.weight(1f)) // Pushes buttons to the bottom
-
-        // 3. Match Buttons
+        // Bottom section with Match Buttons
+        // Requirement: Users controls to input an n-back match.
         MatchButtons(
-            onVisualMatch = { vm.checkMatch() }, // This calls the function in your VM
-            onAudioMatch = { /* vm.checkAudioMatch() -> For higher grade */ }
+            onVisualMatch = { vm.checkMatch() },
+            onAudioMatch = { vm.checkAudioMatch() },
+            isDualMode = gameState.gameType == GameType.AudioVisual,
+            buttonsEnabled = currentEventIndex >= vm.nBack
         )
     }
 }
 
 @Composable
-fun ScoreDisplay(score: Int) {
-    Text(
-        text = "Score: $score",
-        style = MaterialTheme.typography.headlineLarge,
-        fontWeight = FontWeight.Bold
-    )
-}
-
-@Composable
 fun GameGrid(eventValue: Int, gridSize: Int = 3) {
     Column {
-        // Create a 3x3 grid of squares
         repeat(gridSize) { rowIndex ->
             Row {
                 repeat(gridSize) { colIndex ->
                     val squareIndex = rowIndex * gridSize + colIndex
                     val isHighlighted = (squareIndex == eventValue)
-
                     Box(
                         modifier = Modifier
                             .size(100.dp)
                             .padding(4.dp)
                             .border(2.dp, Color.Gray)
-                            // Highlight the box if its index matches the current eventValue
                             .background(if (isHighlighted) Color.Yellow else Color.LightGray)
                     )
                 }
@@ -110,16 +80,20 @@ fun GameGrid(eventValue: Int, gridSize: Int = 3) {
 }
 
 @Composable
-fun MatchButtons(onVisualMatch: () -> Unit, onAudioMatch: () -> Unit) {
+fun MatchButtons(
+    onVisualMatch: () -> Unit,
+    onAudioMatch: () -> Unit,
+    isDualMode: Boolean,
+    buttonsEnabled: Boolean
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        Button(onClick = onVisualMatch) {
+        Button(onClick = onVisualMatch, enabled = buttonsEnabled) {
             Text("Visual Match", fontSize = 18.sp)
         }
-        // The Audio Match button can be disabled for now as per basic requirements
-        Button(onClick = onAudioMatch, enabled = false) {
+        Button(onClick = onAudioMatch, enabled = isDualMode && buttonsEnabled) {
             Text("Audio Match", fontSize = 18.sp)
         }
     }
@@ -130,4 +104,3 @@ fun MatchButtons(onVisualMatch: () -> Unit, onAudioMatch: () -> Unit) {
 fun GameScreenPreview() {
     GameScreen(vm = FakeVM())
 }
-

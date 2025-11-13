@@ -11,6 +11,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mobappdev.example.nback_cimpl.ui.screens.HomeScreen
 import mobappdev.example.nback_cimpl.ui.theme.NBack_CImplTheme
 import mobappdev.example.nback_cimpl.ui.viewmodels.GameVM
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import mobappdev.example.nback_cimpl.ui.screens.GameScreen
+import mobappdev.example.nback_cimpl.ui.screens.NbackRouting
 
 /**
  * This is the MainActivity of the application
@@ -31,18 +36,35 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             NBack_CImplTheme {
-                // A surface container using the 'background' color from the theme
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    // Instantiate the viewmodel
-                    val gameViewModel: GameVM = viewModel(
-                        factory = GameVM.Factory
-                    )
+                    val gameViewModel: GameVM = viewModel(factory = GameVM.Factory)
+                    val navController = rememberNavController()
 
-                    // Instantiate the homescreen
-                    HomeScreen(vm = gameViewModel)
+                    NavHost(
+                        navController = navController,
+                        startDestination = NbackRouting.Home.name
+                    ) {
+                        // Define the "Home" screen
+                        composable(route = NbackRouting.Home.name) {
+                            HomeScreen(
+                                vm = gameViewModel,
+                                onStartGameClicked = {
+                                    // This is what happens when the "Start Game" button is clicked
+                                    navController.navigate(NbackRouting.Game.name)
+                                }
+                            )
+                        }
+
+                        // Define the "Game" screen
+                        composable(route = NbackRouting.Game.name) {
+                            // The GameScreen you will create in Step 2
+                            GameScreen(vm = gameViewModel)
+                        }
+                    }
+
                 }
             }
         }

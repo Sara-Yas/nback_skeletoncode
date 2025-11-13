@@ -1,11 +1,13 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+
 }
 
 android {
     namespace = "mobappdev.example.nback_cimpl"
-    compileSdk = 33
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "mobappdev.example.nback_cimpl"
@@ -67,7 +69,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
 
     // Navigation (2.4.0 because I target API 33)
-    implementation("androidx.navigation:navigation-compose:2.4.0")
+    implementation("androidx.navigation:navigation-compose:2.7.7")
 
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.0.0")
