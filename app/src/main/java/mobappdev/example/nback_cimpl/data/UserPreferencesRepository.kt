@@ -2,14 +2,12 @@ package mobappdev.example.nback_cimpl.data
 
 import android.util.Log
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.* // Import all core types
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+
 
 /**
  * This repository provides a way to interact with the DataStore api,
@@ -31,8 +29,17 @@ class UserPreferencesRepository (
 ){
     private companion object {
         val HIGHSCORE = intPreferencesKey("highscore")
+        // 1. DEFINE KEYS FOR YOUR NEW SETTINGS
+        val N_BACK = intPreferencesKey("n_back")
+        val NR_OF_EVENTS = intPreferencesKey("nr_of_events")
+        val EVENT_INTERVAL = longPreferencesKey("event_interval")
         const val TAG = "UserPreferencesRepo"
     }
+    data class GameSettings(
+        val nBack: Int,
+        val nrOfEvents: Int,
+        val eventInterval: Long
+    )
 
     val highscore: Flow<Int> = dataStore.data
         .catch {
@@ -50,6 +57,29 @@ class UserPreferencesRepository (
     suspend fun saveHighScore(score: Int) {
         dataStore.edit { preferences ->
             preferences[HIGHSCORE] = score
+        }
+    }
+
+    val gameSettings: Flow<GameSettings> = dataStore.data
+        .catch {
+            if (it is IOException) {
+                Log.e(TAG, "Error reading game settings.", it)
+                emit(emptyPreferences())
+            } else { throw it }
+        }
+        .map { preferences ->
+            // Provide default values if a setting hasn't been saved yet
+            val nBack = preferences[N_BACK] ?: 2
+            val nrOfEvents = preferences[NR_OF_EVENTS] ?: 10
+            val eventInterval = preferences[EVENT_INTERVAL] ?: 2000L // Default to 2 seconds
+            GameSettings(nBack, nrOfEvents, eventInterval)
+        }
+
+    suspend fun saveGameSettings(nBack: Int, nrOfEvents: Int, eventInterval: Long) {
+        dataStore.edit { preferences ->
+            preferences[N_BACK] = nBack
+            preferences[NR_OF_EVENTS] = nrOfEvents
+            preferences[EVENT_INTERVAL] = eventInterval
         }
     }
 }

@@ -22,16 +22,12 @@ class NBackHelper {
     fun generateNBackString(size: Int, combinations: Int, percentMatch: Int, nBack: Int): IntArray {
         return createNBackString(size, combinations, percentMatch, nBack)
     }
-
-    // --- ADD THIS NEW FUNCTION FOR DUAL N-BACK ---
     fun generateDualNBackStrings(size: Int, combinations: Int, percentMatch: Int, nBack: Int): Pair<IntArray, IntArray> {
         val visualEvents = createNBackString(size, combinations, percentMatch, nBack)
-        // Calling the C function a second time will produce a different random sequence
-        // because the C code reseeds the random generator based on time.
+        Thread.sleep(1000)
         val audioEvents = createNBackString(size, combinations, percentMatch, nBack)
         return Pair(visualEvents, audioEvents)
     }
-
     companion object {
         init {
             System.loadLibrary("JniBridge") // Load the native C library

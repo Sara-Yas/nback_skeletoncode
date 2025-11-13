@@ -1,4 +1,3 @@
-// Path: app/src/main/java/mobappdev/example/nback_cimpl/TextToSpeechManager.kt
 package mobappdev.example.nback_cimpl
 
 import android.content.Context

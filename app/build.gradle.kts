@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "mobappdev.example.nback_cimpl"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "mobappdev.example.nback_cimpl"
@@ -73,6 +73,7 @@ dependencies {
 
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.0.0")
+    implementation("androidx.compose.animation:animation:1.9.4")
 
     testImplementation("junit:junit:4.13.2")
 
